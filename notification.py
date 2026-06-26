@@ -1,0 +1,48 @@
+import datetime
+from deduplication import generate_idempotency_key
+from storage import (
+    notification_exists,
+    save_notification,
+    get_timestamp
+)
+
+print("===== Notification Deduplication System =====")
+
+while True:
+
+    event = input("\nEnter Event Name: ")
+    user = input("Enter User ID: ")
+
+    timestamp = input("Enter Timestamp (Leave empty for current time): ")
+
+    if timestamp == "":
+        timestamp = datetime.datetime.now().isoformat()
+
+    key = generate_idempotency_key(event, user, timestamp)
+
+    if notification_exists(key):
+
+        print("\nNotification Skipped")
+
+        print({
+            "idempotency_key": key,
+            "status": "skipped_duplicate",
+            "original_sent_at": get_timestamp(key)
+        })
+
+    else:
+
+        save_notification(key, timestamp)
+
+        print("\nNotification Sent Successfully")
+
+        print({
+            "idempotency_key": key,
+            "status": "sent",
+            "sent_at": timestamp
+        })
+
+    choice = input("\nSend another notification? (y/n): ")
+
+    if choice.lower() != 'y':
+        break
