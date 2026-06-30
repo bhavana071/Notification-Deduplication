@@ -10,16 +10,28 @@ print("===== Notification Deduplication System =====")
 
 while True:
 
-    event = input("\nEnter Event Name: ")
-    user = input("Enter User ID: ")
+    # Event Name Validation
+    event = input("\nEnter Event Name: ").strip()
+    if not event:
+        print("Error: Event Name cannot be empty.")
+        continue
 
-    timestamp = input("Enter Timestamp (Leave empty for current time): ")
+    # User ID Validation
+    user = input("Enter User ID: ").strip()
+    if not user:
+        print("Error: User ID cannot be empty.")
+        continue
+
+    # Timestamp Input
+    timestamp = input("Enter Timestamp (Leave empty for current time): ").strip()
 
     if timestamp == "":
         timestamp = datetime.datetime.now().isoformat()
 
+    # Generate Idempotency Key
     key = generate_idempotency_key(event, user, timestamp)
 
+    # Check for Duplicate Notification
     if notification_exists(key):
 
         print("\nNotification Skipped")
@@ -42,7 +54,9 @@ while True:
             "sent_at": timestamp
         })
 
-    choice = input("\nSend another notification? (y/n): ")
+    # Continue or Exit
+    choice = input("\nSend another notification? (y/n): ").strip().lower()
 
-    if choice.lower() != 'y':
+    if choice != 'y':
+        print("\nExiting Notification Deduplication System.")
         break
