@@ -2,24 +2,27 @@
 
 ## Problem Statement
 
-Duplicate notifications can occur due to repeated notification requests (retries) in distributed systems. The objective of this project is to prevent users from receiving the same notification multiple times by implementing an idempotency-key mechanism.
+Duplicate notifications can occur due to retries, network failures, or repeated notification requests in distributed systems. The objective of this project is to prevent users from receiving the same notification multiple times by implementing an idempotency-key mechanism.
 
-The application generates a unique SHA-256 idempotency key using the combination of **Event Name**, **User ID**, and **Timestamp**. Before sending a notification, it checks whether the generated key already exists. If the key is found, the notification is skipped; otherwise, the notification is sent and recorded.
+Unlike the previous implementation, the idempotency key is now generated using only the **Event Name** and **User ID**, ensuring that duplicate notifications are detected even if they arrive with different timestamps.
 
 ---
 
-## Features
+# Features
 
 - Generates SHA-256 idempotency keys.
+- Idempotency key is based on **Event Name + User ID**.
 - Prevents duplicate notifications.
-- Checks for existing notifications before sending.
+- Stores notification history persistently using a JSON file.
+- Automatically expires old notification records after **24 hours (TTL)**.
+- Validates timestamps using ISO 8601 format.
 - Returns JSON-formatted responses.
 - Basic input validation for Event Name and User ID.
-- Simple and lightweight Python implementation.
+- Includes automated unit tests using **pytest**.
 
 ---
 
-## Project Structure
+# Project Structure
 
 ```
 Notification-Deduplication/
@@ -27,20 +30,27 @@ Notification-Deduplication/
 ├── notification.py
 ├── deduplication.py
 ├── storage.py
+├── notifications.json
 ├── requirements.txt
 ├── sample_output.txt
-└── README.md
+├── README.md
+├── .gitignore
+│
+└── tests/
+    ├── test_deduplication.py
+    └── test_storage.py
 ```
 
 ---
 
-## Workflow
+# Workflow
 
 ```
 Notification Request
         │
         ▼
 Generate SHA-256 Idempotency Key
+(Event Name + User ID)
         │
         ▼
 Check Existing Notification
@@ -49,7 +59,7 @@ Check Existing Notification
    │         │
 Exists     Not Exists
    │         │
-Skip      Send Notification
+Skip      Save Notification
    │         │
    └────┬────┘
         ▼
@@ -58,70 +68,78 @@ Return JSON Response
 
 ---
 
-## Installation Guide
+# Installation
 
-### 1. Clone the Repository
+## Clone the Repository
 
 ```bash
 git clone https://github.com/bhavana071/Notification-Deduplication.git
 ```
 
-### 2. Navigate to the Project Folder
+## Navigate to the Project
 
 ```bash
 cd Notification-Deduplication
 ```
 
-### 3. Run the Application
+## Install Requirements
+
+```bash
+pip install -r requirements.txt
+```
+
+## Run the Application
 
 ```bash
 python notification.py
 ```
 
-### Requirements
+---
 
-- Python 3.x
-- No external libraries are required.
+# Requirements
+
+- Python 3.10 or above
+- pytest
 
 ---
 
-## Sample Output
+# Sample Output
 
-### First Notification
+## First Notification
 
 ```json
 {
-    "idempotency_key": "sha256:c984012ec55523e36c9a0a67db49a3f85a826d3eeb286d91871955c2c89e8530",
+    "idempotency_key": "sha256:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "status": "sent",
-    "sent_at": "2026-06-18T10:00:00"
+    "sent_at": "2026-07-13T10:00:00"
 }
 ```
 
-### Duplicate Notification
+## Duplicate Notification
+
+Although the second request has a different timestamp, it is identified as a duplicate because the idempotency key depends only on the Event Name and User ID.
 
 ```json
 {
-    "idempotency_key": "sha256:c984012ec55523e36c9a0a67db49a3f85a826d3eeb286d91871955c2c89e8530",
+    "idempotency_key": "sha256:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "status": "skipped_duplicate",
-    "original_sent_at": "2026-06-18T10:00:00"
+    "original_sent_at": "2026-07-13T10:00:00"
 }
 ```
 
 ---
 
-## Manual Functional Testing
+# Functional Test Cases
 
-The application was tested manually by executing different notification scenarios and verifying the generated JSON responses.
-
-### Test Case 1
+## Test Case 1
 
 **Input**
 
 - Event: Interview
 - User ID: 101
-- Timestamp: 2026-06-18T10:00:00
+- Timestamp: Current Time
 
-**Output**
+**Expected Output**
 
 ```
 Status: sent
@@ -129,15 +147,15 @@ Status: sent
 
 ---
 
-### Test Case 2
+## Test Case 2
 
 **Input**
 
 - Event: Interview
 - User ID: 101
-- Timestamp: 2026-06-18T10:00:00
+- Timestamp: Different Current Time
 
-**Output**
+**Expected Output**
 
 ```
 Status: skipped_duplicate
@@ -145,15 +163,14 @@ Status: skipped_duplicate
 
 ---
 
-### Test Case 3
+## Test Case 3
 
 **Input**
 
 - Event: Interview
 - User ID: 102
-- Timestamp: 2026-06-18T10:00:00
 
-**Output**
+**Expected Output**
 
 ```
 Status: sent
@@ -161,41 +178,42 @@ Status: sent
 
 ---
 
-### Test Case 4
+## Test Case 4
 
 **Input**
 
-- Event: Question Engine
-- User ID: 102
-- Timestamp: 2026-06-18T10:00:00
+- Event: Assessment
+- User ID: 101
 
-**Output**
+**Expected Output**
 
 ```
 Status: sent
 ```
 
-### Test Case 5
+---
+
+## Test Case 5
 
 **Input**
 
-- Empty Event Name
+Empty Event Name
 
-**Output**
+**Expected Output**
 
-
+```
 Error: Event Name cannot be empty.
+```
 
+---
 
-
-
-### Test Case 6
+## Test Case 6
 
 **Input**
 
-- Empty User ID
+Empty User ID
 
-**Output**
+**Expected Output**
 
 ```
 Error: User ID cannot be empty.
@@ -203,39 +221,82 @@ Error: User ID cannot be empty.
 
 ---
 
-## Challenges
+## Test Case 7
 
-|  Challenge |  Solution |
+**Input**
+
+```
+Timestamp: invalid-date
+```
+
+**Expected Output**
+
+```
+Error: Invalid timestamp.
+Use ISO 8601 format.
+```
+
+---
+
+# Challenges
+
+| Challenge | Solution |
 |-----------|----------|
-| Choosing a unique identifier for each notification | Combined Event Name, User ID, and Timestamp to generate a SHA-256 idempotency key. |
-| Detecting duplicate requests | Compared the generated idempotency key with previously stored keys before sending notifications. |
-| Returning consistent responses | Implemented structured JSON responses for both successful and duplicate notification requests. |
+| Duplicate detection failed due to changing timestamps | Removed timestamp from idempotency key generation. |
+| Notification history lost after restart | Implemented persistent JSON storage. |
+| Unlimited storage growth | Added 24-hour TTL cleanup. |
+| Invalid timestamp input | Added ISO 8601 validation. |
+| No automated testing | Added pytest-based unit tests. |
 
+---
 
+# Performance
 
-## Performance Observation
+- SHA-256 key generation is lightweight and efficient.
+- JSON storage is suitable for small-scale applications.
+- Duplicate lookup is performed before every notification.
+- Expired notification entries are automatically removed.
 
-During manual testing, SHA-256 key generation and duplicate lookup completed immediately for the tested notification scenarios. Since the project stores notification keys in memory, duplicate checking was performed efficiently for the sample dataset.
+---
 
+# Improvements Over Previous Version
 
+- Persistent storage across application restarts.
+- TTL-based cleanup of old notification records.
+- Realistic duplicate detection using Event Name and User ID.
+- Timestamp validation.
+- Reusable `process_notification()` function.
+- Automated regression tests using pytest.
 
-## Limitations
+---
 
-- Notification keys are stored only in memory during program execution.
-- Restarting the application clears previously stored notification keys.
-- Changing the timestamp generates a different idempotency key, causing the notification to be treated as a new request.
-- The project uses manual functional testing and does not include an automated testing framework.
+# Limitations
 
+- JSON storage is suitable only for small-scale projects.
+- For large-scale production deployments, Redis or another distributed cache is recommended.
 
-## Repository
+---
+
+# Future Enhancements
+
+- Redis-based storage backend.
+- Configurable TTL.
+- SQLite database support.
+- REST API integration.
+- Multi-user concurrent notification processing.
+
+---
+
+# Repository
 
 GitHub Repository:
 
 https://github.com/bhavana071/Notification-Deduplication
 
+---
 
-## Conclusion
+# Conclusion
 
-This project successfully implements a Notification Deduplication mechanism using SHA-256 idempotency keys. By generating a unique key from the event name, user ID, and timestamp, the application verifies each notification request before sending it. Duplicate requests are identified and skipped, while new notifications are processed successfully.
+This project implements a reliable Notification Deduplication system using SHA-256 idempotency keys generated from the **Event Name** and **User ID**. Persistent JSON storage ensures notification history survives application restarts, while TTL-based expiration prevents unbounded storage growth. Timestamp validation improves input reliability, and automated unit tests help prevent regressions.
 
-The project demonstrates the implementation of idempotency-key logic, duplicate detection, JSON response generation, and basic input validation. Manual functional testing confirmed that the application behaves correctly for both unique and duplicate notification requests.
+The project now provides a more realistic and production-oriented implementation of notification deduplication compared to the initial version.
