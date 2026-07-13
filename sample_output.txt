@@ -1,27 +1,27 @@
 ===== Notification Deduplication System =====
 
-Enter Event Name: Interview Scheduled
+Enter Event Name: Interview
 Enter User ID: 101
-Enter Timestamp (Leave empty for current time): 2026-06-18T10:00:00
-
+Enter Timestamp (Leave empty for current time):
+ 
 Notification Sent Successfully
 
 {
-'idempotency_key':'sha256:9d84....',
-'status':'sent',
-'sent_at':'2026-06-18T10:00:00'
+    "idempotency_key": "sha256:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "status": "sent",
+    "sent_at": "2026-07-13T12:10:00"
 }
 
---------------------------------------------
+----------------------------------------------------
 
-Enter Event Name: Interview Scheduled
+Enter Event Name: Interview
 Enter User ID: 101
-Enter Timestamp (Leave empty for current time): 2026-06-18T10:00:00
+Enter Timestamp (Leave empty for current time):
 
 Notification Skipped
 
 {
-'idempotency_key':'sha256:9d84....',
-'status':'skipped_duplicate',
-'original_sent_at':'2026-06-18T10:00:00'
+    "idempotency_key": "sha256:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "status": "skipped_duplicate",
+    "original_sent_at": "2026-07-13T12:10:00"
 }
